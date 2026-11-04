@@ -8,7 +8,9 @@ App icon: `assets/icon.svg` (master) and `assets/icon.png` (1024×1024 export). 
 
 Three-layer navigation: pick a saved site → see its current article list → tap a headline to read the body, paginated. Most extraction happens via [`r.jina.ai`](https://jina.ai/reader/) (free public URL-to-markdown service). Adapter pattern lets specific sites use better paths — ESPN uses its public news API to bypass the bot wall.
 
-## Status: v0.5.5 (non-English fixtures, recipe + 404 + edge-case + cache-stress tests, CI, CLAUDE.md, worker /diag)
+## Status: v0.6.0 (SDK 0.0.16: tap-and-hold menu)
+
+> **v0.6.0 (2026-11-03):** SDK 0.0.10 → **0.0.16**, simulator 0.9.5, CLI 0.2.0; install floor is now Even app 2.2.10. Tap-and-hold opens a four-item contextual menu: Next article, Previous article, Refresh (re-fetches the body or list, bypassing the cache) and Back to sources. A repaint while a fetch is in flight (the OS menu sends a foreground event) now keeps the loading screen instead of showing an empty page. `tests/sdk-floor.test.ts` refuses a pin below 0.0.16. 660 unit + 16 e2e green. v0.5.6 and v0.5.7 (stale-fetch generation counter, fixture refresh) shipped without a README update.
 
 v0.5.0 differentiates against the third-party "ER Browser" app (~3K downloads on the
 Hub) on three axes:
@@ -68,6 +70,7 @@ Swipe down / single-tap = next page. Swipe up = previous page. Double-tap = back
 | Swipe up (reader) | Previous page |
 | Double tap (anywhere except sources view) | Back one layer |
 | Double tap (sources view) | Exit app |
+| Tap-and-hold (any view) | Contextual menu: Next article, Previous article, Refresh, Back to sources |
 
 ## Phone-side settings
 
@@ -125,6 +128,9 @@ npm run pack    # evenhub pack → glance.ehpk
 npm run deploy  # build + pack in one step
 npm test        # run Vitest unit + integration tests
 npm run test:watch   # Vitest in watch mode while editing
+npm run sim     # simulator on :9899 against the dev server
+npm run test:e2e     # simulator regression (needs dev + sim running)
+npx evenhub upload glance.ehpk -m "<changelog>"   # CLI 0.2.0, after a one-time evenhub login from a real Terminal
 ```
 
 Test fixtures captured from real `r.jina.ai` responses live under `tests/fixtures/`. Tests cover article extraction (HN cross-domain, CNN/BBC same-site, blocklist filtering, dedupe, relative URL resolution, mailto/javascript rejection), pagination (paragraph/sentence/word boundaries, markdown stripping, content preservation), paywall + bot-wall classification, URL validation, and default-source invariants.
@@ -141,8 +147,10 @@ Scan the QR code from the Even Hub companion app — your glasses load directly 
 
 ### Test in the simulator
 
+The package is scoped and ships no `.bin`, so `npx evenhub-simulator` 404s; `npm run sim` launches it by path.
+
 ```bash
-npx evenhub-simulator --glow --automation-port 9898 http://localhost:5175
+npm run dev & npm run sim
 ```
 
 ## Architecture
@@ -179,7 +187,8 @@ No bridge service, no Mac dependency, no Tailscale. The whole stack is plugin co
 | File | Purpose |
 |---|---|
 | `src/main.ts` | Entry, three-layer navigation state machine, phone-side settings UI (sources + inbox forms) |
-| `src/even.ts` | Glasses bridge wrapper — text container + modal picker + input routing |
+| `src/even.ts` | Glasses bridge wrapper — text container + modal picker + contextual menu + input routing |
+| `src/menu.ts` | Contextual-menu spec (ids + verb labels) |
 | `src/adapters/index.ts` | Adapter registry + `Adapter` interface + `getAdapter(source)` |
 | `src/adapters/jina.ts` | Default adapter — uses r.jina.ai for both homepage extraction and article body |
 | `src/adapters/espn.ts` | ESPN adapter — uses `site.api.espn.com` news endpoint to bypass the bot wall |

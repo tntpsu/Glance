@@ -17,8 +17,10 @@ npm run dev                   # Vite on :5175 (host 0.0.0.0 for LAN)
 npm run build                 # tsc + vite build → dist/
 npm run pack                  # lint-app-json + evenhub pack → glance.ehpk
 npm run deploy                # build + pack
-npm test                      # vitest (439 tests — 17 site-fixtures × ~25 each)
-npm run test:e2e              # simulator regression
+npm test                      # vitest (660 tests — 17 site-fixtures × ~25 each, plus menu + SDK floor)
+npm run sim                   # simulator on :9899 (launched by path; npx evenhub-simulator 404s)
+npm run test:e2e              # simulator regression (16 checks), needs dev + sim running
+npx evenhub upload glance.ehpk -m "<changelog>"   # CLI 0.2.0; one-time `evenhub login` from a real Terminal
 npm run test:backends         # live integration tests against r.jina.ai + ESPN
 node scripts/refresh-fixtures.mjs    # re-capture article fixtures from real sites
 node scripts/test-extraction.mjs     # live preview: how each source extracts today
@@ -47,6 +49,7 @@ Two layers:
 - **r.jina.ai 451 / 403** = upstream legal block / bot wall (Reuters / Reddit). The Default Worker IS the workaround.
 - **Empty-text markdown anchors** `[](url)` survive the link-strip pass (regex requires non-empty link text). Caught + filtered as their own pattern.
 - **Bullet-prefixed nav** (`• Home`) needs the bullet stripped before NAV_LINE_WORDS lookup. Same for "N. " number prefix on form prompts.
+- **SDK is 0.0.16, pinned exactly; `tests/sdk-floor.test.ts` refuses anything lower.** The contextual menu (`src/menu.ts`) rides on the main page's create and rebuild in `src/even.ts`; the picker page omits it. Opening the OS menu delivers a foreground-enter event, so `paint()` must keep showing the loading state while `fetchInFlight` is set or the reader flashes an empty page mid-fetch.
 
 ## Sister repos
 

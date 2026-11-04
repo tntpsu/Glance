@@ -12,6 +12,7 @@ import { getAdapter } from './adapters/index'
 import { setDefaultWorkerCache } from './adapters/jina'
 import { makeGenerationCounter } from './inflight'
 import { connectEvenRuntime, type EvenRuntime, type InputSource } from './even'
+import { GLANCE_MENU, MENU_NEXT, MENU_PREV, MENU_REFRESH, MENU_SOURCES } from './menu'
 import { JinaError, setJinaApiKeyCache, setJinaLogger, type JinaFetchLog } from './jina'
 import { paginate } from './paginate'
 import { DEFAULT_SOURCES, looksLikeUrl, makeSource } from './sources'
@@ -52,6 +53,10 @@ let currentArticles: Article[] = []
 let currentArticle: Article | null = null
 let currentPages: string[] = []
 let currentPageIndex = 0
+// True while an article body or list fetch is in flight, so a repaint
+// triggered from outside (foreground enter, which the OS menu also sends)
+// keeps showing the loading state instead of an empty page.
+let fetchInFlight = false
 
 // Cursor positions for the swipe-driven list views. Tap opens whatever
 // the cursor is on. Tracking these separately from "current" state means
@@ -848,6 +853,7 @@ function renderReaderView(loading: boolean, error?: string): string {
 
 async function paint(loading = false, error?: string): Promise<void> {
   if (!even) return
+  if (!loading && !error && fetchInFlight) loading = true
   let text: string
   if (view === 'sources') text = renderSourcesView()
   else if (view === 'articles') text = renderArticlesView(loading, error)
@@ -886,9 +892,11 @@ async function openSource(source: Source): Promise<void> {
       return
     }
   }
+  fetchInFlight = true
   try {
     const adapter = getAdapter(source)
     const articles = await adapter.fetchHomepage(source)
+    fetchInFlight = false
     if (source.adapter !== 'inbox') {
       articleListCache.set(source.id, {
         articles,
@@ -901,6 +909,7 @@ async function openSource(source: Source): Promise<void> {
     currentArticles = articles
     await paint()
   } catch (err) {
+    fetchInFlight = false
     const message = err instanceof JinaError ? err.message : err instanceof Error ? err.message : String(err)
     await paint(false, message)
   }
@@ -929,7 +938,7 @@ async function tryConsumePendingOpen(): Promise<boolean> {
 // before mutating shared state.
 const articleGen = makeGenerationCounter()
 
-async function openArticle(article: Article): Promise<void> {
+async function openArticle(article: Article, opts: { force?: boolean } = {}): Promise<void> {
   const myGen = articleGen.next()
   currentArticle = article
   currentPages = []
@@ -943,8 +952,9 @@ async function openArticle(article: Article): Promise<void> {
     await saveState(state)
   }
 
+  fetchInFlight = true
   try {
-    const cached = await getCachedBody(article.url)
+    const cached = opts.force ? null : await getCachedBody(article.url)
     let body: string
     let title: string = article.title
     if (cached) {
@@ -977,18 +987,67 @@ async function openArticle(article: Article): Promise<void> {
     // result silently — the cache write above already happened (good,
     // future taps benefit), but don't mutate UI state.
     if (myGen !== articleGen.current()) return
+    fetchInFlight = false
     currentArticle = { url: article.url, title }
     currentPages = paginateForMode(body)
     currentPageIndex = 0
     await paint()
   } catch (err) {
     if (myGen !== articleGen.current()) return
+    fetchInFlight = false
     const message = err instanceof JinaError ? err.message : err instanceof Error ? err.message : String(err)
     await paint(false, message)
   }
 }
 
+// --- contextual menu (tap-and-hold) ---
+
+// In the reader, step to the neighbouring article in the current list and
+// keep the list cursor on it, so "back" lands where the reader was. In the
+// article list, "next" opens the cursor's article. Nothing at the ends.
+async function openAdjacentArticle(delta: number): Promise<void> {
+  if (view === 'articles') {
+    if (delta > 0) onTap('unknown')
+    return
+  }
+  if (view !== 'reader' || !currentArticle || currentArticles.length === 0) return
+  const idx = currentArticles.findIndex(a => a.url === currentArticle!.url)
+  if (idx < 0) return
+  const next = idx + delta
+  if (next < 0 || next >= currentArticles.length) return
+  articleCursor = next
+  await openArticle(currentArticles[next]!)
+}
+
+// Re-fetch whatever is on screen, bypassing the body cache in the reader
+// and the five-minute list cache in the article view.
+async function refreshCurrent(): Promise<void> {
+  if (view === 'reader' && currentArticle) {
+    await openArticle({ url: currentArticle.url, title: currentArticle.title }, { force: true })
+    return
+  }
+  if (view === 'articles' && currentSource) {
+    articleListCache.delete(currentSource.id)
+    await openSource(currentSource)
+    return
+  }
+  await paint()
+}
+
+async function backToSources(): Promise<void> {
+  if (view === 'reader') await goBack()
+  if (view === 'articles') await goBack()
+}
+
+function onMenuSelect(id: number): void {
+  if (id === MENU_NEXT) void openAdjacentArticle(+1)
+  else if (id === MENU_PREV) void openAdjacentArticle(-1)
+  else if (id === MENU_REFRESH) void refreshCurrent()
+  else if (id === MENU_SOURCES) void backToSources()
+}
+
 async function goBack(): Promise<void> {
+  fetchInFlight = false
   if (view === 'reader') {
     view = 'articles'
     currentArticle = null
@@ -1101,7 +1160,7 @@ function onDoubleTap(_source: InputSource): void {
 async function bootstrap(): Promise<void> {
   status.textContent = 'Connecting to glasses…'
   const initial = `GLANCE v${__APP_VERSION__}\n\nLoading sources…`
-  even = await connectEvenRuntime(initial)
+  even = await connectEvenRuntime(initial, GLANCE_MENU)
 
   if (even) {
     const bridge = {
@@ -1190,6 +1249,7 @@ async function bootstrap(): Promise<void> {
   even.onTap(onTap)
   even.onSwipe(onSwipe)
   even.onDoubleTap(onDoubleTap)
+  even.onMenuSelect(onMenuSelect)
   even.onForeground(() => {
     void (async () => {
       // Phone-side "Save & open now" sets a one-shot pendingOpen pointer.

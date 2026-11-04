@@ -8,12 +8,17 @@ import {
   EventSourceType,
   ListContainerProperty,
   ListItemContainerProperty,
+  MenuContainerProperty,
+  MenuItemProperty,
   OsEventTypeList,
   RebuildPageContainer,
   TextContainerProperty,
   TextContainerUpgrade,
+  isMenuNameWithinLimit,
+  isValidMenuItemID,
   waitForEvenAppBridge,
 } from '@evenrealities/even_hub_sdk'
+import type { MenuSpec } from './menu'
 
 const MAIN_ID = 1
 const MAIN_NAME = 'main'
@@ -34,6 +39,9 @@ export interface EvenRuntime {
   onSwipe: (handler: (dir: SwipeDirection, source: InputSource) => void) => void
   onDoubleTap: (handler: (source: InputSource) => void) => void
   onForeground: (handler: () => void) => void
+  // Contextual menu (tap-and-hold) selection, by the MenuSpec id passed to
+  // connectEvenRuntime. Unsupported firmware never fires it.
+  onMenuSelect: (handler: (itemID: number) => void) => void
   openPicker: (header: string, options: string[]) => Promise<number | null>
   exitApp: () => Promise<void>
   // Native companion-app key/value storage. More durable than browser
@@ -55,13 +63,32 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   })
 }
 
-export async function connectEvenRuntime(initial: string): Promise<EvenRuntime | null> {
+export async function connectEvenRuntime(
+  initial: string,
+  menu: readonly MenuSpec[] = [],
+): Promise<EvenRuntime | null> {
   let bridge: Awaited<ReturnType<typeof waitForEvenAppBridge>>
   try {
     bridge = await withTimeout(waitForEvenAppBridge(), BRIDGE_TIMEOUT_MS)
   } catch {
     return null
   }
+
+  // A malformed menu makes the firmware reject the whole page, so entries
+  // are filtered with the SDK's predicates before any page is built. The
+  // same object rides along on the main page's create and rebuild; the
+  // picker page omits it, which clears the menu while a modal is up.
+  const seen = new Set<number>()
+  const menuItems = menu.filter(m => {
+    const ok = isValidMenuItemID(m.id) && isMenuNameWithinLimit(m.label) && !seen.has(m.id)
+    if (ok) seen.add(m.id)
+    return ok
+  }).slice(0, 10)
+  const menuObject = menuItems.length > 0
+    ? new MenuContainerProperty({
+      menuItems: menuItems.map(m => new MenuItemProperty({ itemName: m.label, itemID: m.id })),
+    })
+    : undefined
 
   const main = new TextContainerProperty({
     xPosition: 0,
@@ -81,6 +108,7 @@ export async function connectEvenRuntime(initial: string): Promise<EvenRuntime |
     new CreateStartUpPageContainer({
       containerTotalNum: 1,
       textObject: [main],
+      menuObject,
     }),
   )
   if (created !== 0) return null
@@ -118,6 +146,7 @@ export async function connectEvenRuntime(initial: string): Promise<EvenRuntime |
   let swipeHandler: ((dir: SwipeDirection, source: InputSource) => void) | null = null
   let doubleTapHandler: ((source: InputSource) => void) | null = null
   let foregroundHandler: (() => void) | null = null
+  let menuHandler: ((itemID: number) => void) | null = null
   // When non-null, a modal picker is open. Input events route through the
   // resolver instead of the normal handlers.
   let modalResolver: ((value: number | null) => void) | null = null
@@ -156,6 +185,11 @@ export async function connectEvenRuntime(initial: string): Promise<EvenRuntime |
           return
         }
       }
+      return
+    }
+    if (event.menuItemClickEvent) {
+      const id = event.menuItemClickEvent.itemID
+      if (typeof id === 'number') menuHandler?.(id)
       return
     }
     if (event.textEvent) {
@@ -202,6 +236,7 @@ export async function connectEvenRuntime(initial: string): Promise<EvenRuntime |
       new RebuildPageContainer({
         containerTotalNum: 1,
         textObject: [m],
+        menuObject,
       }),
     )
   }
@@ -269,6 +304,7 @@ export async function connectEvenRuntime(initial: string): Promise<EvenRuntime |
     onSwipe(handler) { swipeHandler = handler },
     onDoubleTap(handler) { doubleTapHandler = handler },
     onForeground(handler) { foregroundHandler = handler },
+    onMenuSelect(handler) { menuHandler = handler },
     openPicker,
     async exitApp(): Promise<void> {
       await bridge.shutDownPageContainer(1)

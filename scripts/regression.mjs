@@ -201,6 +201,55 @@ async function main() {
   check('double-tap returns from articles to sources', true, backToSources.message)
   await screenshot('08-back-to-sources')
 
+  // ─── v0.6.0 contextual menu (simulator 0.9+) ─────────────────────────
+  // context_menu opens the SDK menu, down moves focus, click fires
+  // menuItemClickEvent for the focused item and closes the menu. A
+  // double_click sent right after the click is swallowed, so settle first.
+  const menuPick = async (index) => {
+    await input('context_menu')
+    await new Promise(r => setTimeout(r, 400))
+    for (let i = 0; i < index; i += 1) await input('down')
+    await input('click')
+    await new Promise(r => setTimeout(r, 900))
+  }
+
+  console.log('9. Reopen the source, cursor to the cached article, menu "Next article" opens it')
+  // Article 1 was fetched in step 4, so the body cache answers instantly;
+  // index 0 would be a cold r.jina.ai fetch and measure the network instead.
+  await input('click')
+  await waitForState(
+    m => m.match(/articles cursor=\d+\/(\d+)/) !== null && !m.includes(':loading') && !m.includes(':error'),
+    { label: 'articles reloaded', timeoutMs: 20_000 },
+  )
+  await input('down')
+  await waitForState(m => m.includes('articles cursor=1/'), { label: 'cursor on article 1' })
+  await menuPick(0)
+  const menuReader = await waitForState(
+    m => m.match(/reader page=1\/[1-9]\d*/) !== null && !m.includes(':loading') && !m.includes(':error'),
+    { label: 'reader via menu', timeoutMs: 15_000 },
+  ).catch(() => null)
+  check('menu "Next article" opens the article under the cursor', menuReader !== null, menuReader?.message ?? 'no reader marker')
+  await screenshot('09-menu-next-article')
+
+  console.log('10. Menu "Refresh" in the reader re-fetches the body, bypassing the cache')
+  await menuPick(2)
+  const refreshing = await waitForState(m => m.includes('reader:loading'), { label: 'reader refreshing', timeoutMs: 5_000 }).catch(() => null)
+  check('menu "Refresh" enters the loading state', refreshing !== null, refreshing?.message ?? 'no loading marker')
+  const refreshed = await waitForState(
+    m => m.match(/reader page=1\/[1-9]\d*/) !== null && !m.includes(':loading') && !m.includes(':error'),
+    { label: 'reader refreshed', timeoutMs: 40_000 },
+  ).catch(() => null)
+  check('menu "Refresh" reloads the article', refreshed !== null, refreshed?.message ?? 'no reader marker')
+
+  console.log('11. Menu "Back to sources" from the reader')
+  await menuPick(3)
+  const menuSources = await waitForState(
+    m => m.startsWith('[glance:state] sources ') && !m.includes(':loading'),
+    { label: 'sources via menu', timeoutMs: 10_000 },
+  ).catch(() => null)
+  check('menu "Back to sources" returns to the sources view from the reader', menuSources !== null, menuSources?.message ?? 'no sources marker')
+  await screenshot('11-menu-back-to-sources')
+
   // ─── v0.5.0 hardening checks ────────────────────────────────────────
   // The new features (default Worker, pendingOpen, scroll mode) all run
   // INSIDE the existing flows. We can't drive them end-to-end from the

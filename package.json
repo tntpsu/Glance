@@ -1,7 +1,7 @@
 {
   "name": "glance",
   "private": true,
-  "version": "0.5.7",
+  "version": "0.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,23 +9,23 @@
     "preview": "vite preview",
     "qr": "evenhub qr",
     "lint:app-json": "node scripts/lint-app-json.mjs",
-    "pack": "node scripts/lint-app-json.mjs && evenhub pack app.json dist -o glance.ehpk",
-    "deploy": "npm run build && npm run pack && echo '\\nglance.ehpk ready: '$(pwd)'/glance.ehpk\\nUpload to https://hub.evenrealities.com/application'",
+    "pack": "node scripts/lint-app-json.mjs && evenhub pack app.json dist -o glance.ehpk --sdk-ver $(node -p \"require('./node_modules/@evenrealities/even_hub_sdk/package.json').version\")",
+    "sim": "node node_modules/@evenrealities/evenhub-simulator/bin/index.js --automation-port 9899 http://localhost:5175",
+    "deploy": "npm run build && npm run pack && echo '\\nglance.ehpk ready: '$(pwd)'/glance.ehpk\\nUpload with npx evenhub upload glance.ehpk -m <changelog>'",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "node scripts/regression.mjs",
-    "test:backends": "node scripts/test-backends.mjs",
-    "hub:upload": "cd ../Cue && node scripts/upload-dev.mjs --manifest ../Glance/app.json"
+    "test:backends": "node scripts/test-backends.mjs"
   },
   "devDependencies": {
-    "@evenrealities/evenhub-cli": "^0.1.13",
-    "@evenrealities/evenhub-simulator": "^0.7.3",
+    "@evenrealities/evenhub-cli": "^0.2.0",
+    "@evenrealities/evenhub-simulator": "^0.9.5",
     "jsdom": "^29.1.0",
     "typescript": "^5.9.3",
     "vite": "^8.0.10",
     "vitest": "^4.1.5"
   },
   "dependencies": {
-    "@evenrealities/even_hub_sdk": "^0.0.10"
+    "@evenrealities/even_hub_sdk": "0.0.16"
   }
 }
