@@ -21,15 +21,7 @@ import { extractArticles } from '../extract'
 import { classifyBody, fetchViaJina } from '../jina'
 import type { Adapter, ArticleBody } from './index'
 import type { Article, Source } from '../types'
-
-const FETCH_TIMEOUT_MS = 15_000 // Worker fetch + readability + return — give it room
-
-interface WorkerResponse {
-  ok: boolean
-  title?: string
-  body?: string
-  error?: string
-}
+import { fetchViaWorker, READER_UNREACHABLE } from '../worker-fetch'
 
 function workerConfig(source: Source): { workerUrl: string; bearerToken: string } | null {
   const cfg = source.adapterConfig as { workerUrl?: string; bearerToken?: string } | undefined
@@ -55,54 +47,23 @@ export const workerAdapter: Adapter = {
         classification: 'too-short',
       }
     }
-    const target = `${cfg.workerUrl}/reader?url=${encodeURIComponent(article.url)}`
-    const ctrl = new AbortController()
-    const timer = window.setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS)
-    try {
-      const resp = await fetch(target, {
-        headers: {
-          Authorization: `Bearer ${cfg.bearerToken}`,
-          Accept: 'application/json',
-        },
-        signal: ctrl.signal,
-      })
-      if (!resp.ok) {
-        return {
-          title: article.title,
-          body: `Worker error: HTTP ${resp.status}. Check that the Worker is deployed and SHARED_SECRET matches.`,
-          classification: 'bot-wall',
-        }
-      }
-      const json = (await resp.json()) as WorkerResponse
-      if (!json.ok || !json.body) {
-        const errMsg = json.error || 'Worker returned no body — site may have changed structure or cookies expired.'
-        return {
-          title: article.title,
-          body: errMsg,
-          classification: 'too-short',
-        }
-      }
-      const classification = classifyBody(json.body)
-      if (!classification.ok) {
-        return {
-          title: json.title || article.title,
-          body: classification.reason === 'paywall'
-            ? 'Article is still paywalled even with cookies. Session may have expired — refresh cookies in your Worker.'
-            : 'Worker returned an unusable body.',
-          classification: classification.reason,
-        }
-      }
-      return { title: json.title || article.title, body: json.body }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err)
+    const result = await fetchViaWorker(cfg.workerUrl, cfg.bearerToken, article.url)
+    if (!result.ok || !result.body) {
       return {
         title: article.title,
-        body: `Worker unreachable: ${message}`,
+        body: result.workerStatus === 401 || result.workerStatus === 403
+          ? 'Reader refused access. Check your Worker token.'
+          : READER_UNREACHABLE,
         classification: 'bot-wall',
       }
-    } finally {
-      window.clearTimeout(timer)
     }
+    const classification = classifyBody(result.body)
+    if (!classification.ok) return {
+      title: result.title || article.title,
+      body: 'Reader could not extract this article.',
+      classification: classification.reason,
+    }
+    return { title: result.title || article.title, body: result.body }
   },
   homepageUrlForDisplay(source: Source): string {
     return source.url

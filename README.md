@@ -8,7 +8,11 @@ App icon: `assets/icon.svg` (master) and `assets/icon.png` (1024×1024 export). 
 
 Three-layer navigation: pick a saved site → see its current article list → tap a headline to read the body, paginated. Most extraction happens via [`r.jina.ai`](https://jina.ai/reader/) (free public URL-to-markdown service). Adapter pattern lets specific sites use better paths — ESPN uses its public news API to bypass the bot wall.
 
-## Status: v0.6.0 (SDK 0.0.16: tap-and-hold menu)
+## Status: v0.6.1 (public submission prep)
+
+See [the Hub listing and privacy notes](SUBMISSION.md) and [the changelog](CHANGELOG.md).
+The optional reader accepts only an exact HTTPS origin listed in `app.json`.
+For a Worker of your own, replace the reader origin in an individually packaged build.
 
 > **v0.6.0 (2026-11-03):** SDK 0.0.10 → **0.0.16**, simulator 0.9.5, CLI 0.2.0; install floor is now Even app 2.2.10. Tap-and-hold opens a four-item contextual menu: Next article, Previous article, Refresh (re-fetches the body or list, bypassing the cache) and Back to sources. A repaint while a fetch is in flight (the OS menu sends a foreground event) now keeps the loading screen instead of showing an empty page. `tests/sdk-floor.test.ts` refuses a pin below 0.0.16. 660 unit + 16 e2e green. v0.5.6 and v0.5.7 (stale-fetch generation counter, fixture refresh) shipped without a README update.
 

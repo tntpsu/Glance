@@ -1,4 +1,4 @@
-# Hub Submission Packet — Glance v0.3.0
+# Hub Submission Packet — Glance v0.6.1
 
 Everything you need to copy-paste into the Even Hub developer portal at `https://hub.evenrealities.com/application` when submitting Glance for the first time. Update this file each time you submit a meaningful new version.
 
@@ -8,8 +8,8 @@ Everything you need to copy-paste into the Even Hub developer portal at `https:/
 
 - **Name**: Glance *(matches `app.json` `name` field, must be ≤ 20 chars)*
 - **Package ID**: `com.philtullai.glance`
-- **Version**: 0.3.0 *(use the value in `app.json`; update before each submission)*
-- **Tagline**: **Read the web. No phone.**
+- **Version**: 0.6.1
+- **Tagline**: **Read saved articles on your glasses**
 
 ## Long description
 
@@ -29,9 +29,9 @@ If the portal has a multi-paragraph description, use this expanded version:
 >
 > **What it can't do:** sites with paywalls (we show the teaser plus a "open in browser" hint), sites that block the underlying extraction service (a clear error message points you to a different source), and authenticated sites like NYT-with-account or paid forums. Roadmap items.
 
-## What's new in v0.3.0
+## What's new in v0.6.1
 
-> Cursor-scroll list navigation — swipe to highlight, tap to open. State migration for v0.1.0 / v0.2.0 installs that didn't have the Inbox or ESPN adapter. Friendly error messages when the extraction service rate-limits.
+> The optional reader Worker is allowlisted in the package. If unavailable, Worker sources show a setup hint; public sources retain their usual fallback.
 
 ## Visual assets
 
@@ -54,8 +54,8 @@ If the Hub portal asks for **3 screenshots**, use 01, 02, 03 in that order — t
 The Hub portal categorization isn't documented in the CLI, so I don't know the exact taxonomy — fill in based on what the form offers. Best guesses:
 
 - **Category**: News & Reading, or Productivity, or Reference
-- **Keywords**: reader, articles, RSS, news, hands-free, blog, longform, reading, Hacker News, content
-- **Language**: English (the only language Glance ships in for v0.3.0)
+- **Keywords**: reader, articles, news, read later, longform
+- **Language**: English
 
 ## Privacy / data handling notes
 
@@ -65,7 +65,7 @@ If the portal requires a privacy disclosure, this is honest:
 >
 > **What persists locally:** your saved sources, your inbox of saved article URLs, and a 30-day cache of recently-read article bodies. All stored in the Even Hub companion app's local storage on your phone — never uploaded.
 >
-> **Permissions:** outbound network access only, scoped via `app.json` whitelist to `r.jina.ai` and `site.api.espn.com`. No microphone, location, camera, or photo access.
+> **Optional reader:** only when configured, article URLs and the reader bearer token are sent over HTTPS to the allowlisted Worker. Glance does not send that token to Jina or ESPN. Public sources configured to try the reader first can fall back to Jina, which receives the article URL but not the token. No microphone, location, camera, or photo access.
 
 ## Test credentials / demo notes
 
@@ -88,5 +88,5 @@ Before clicking submit:
 - [ ] Type-check passes (`npx tsc --noEmit`)
 - [ ] Tagline + description copy-paste-ready
 - [ ] Icon and 3+ screenshots ready in `assets/`
-- [ ] Whitelist in `app.json` covers every host the app actually fetches (currently: `r.jina.ai`, `site.api.espn.com`)
+- [ ] On G2, verify public reading, reader success, and the error message with a rejected token or unreachable reader.
 - [ ] No secrets in any committed file
