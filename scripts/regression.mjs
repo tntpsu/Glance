@@ -108,14 +108,16 @@ async function main() {
   const initial = await fetchConsoleEntries()
   if (initial.length > 0) lastConsoleId = initial[initial.length - 1].id
 
-  // Waking the app: tap once does nothing if cursor is already on item 0,
-  // but it forces a state log we can latch onto. Better approach: just
-  // snapshot the current view and proceed.
   console.log('1. Initial sources view')
+  // Automation ping can respond before WebKit has loaded the application.
+  const isBoot = m => m.includes('[glance:state] sources cursor=0/')
+  if (!initial.some(e => typeof e.message === 'string' && isBoot(e.message))) {
+    await waitForState(isBoot, { label: 'app booted at the first source', timeoutMs: 25_000 })
+  }
   await screenshot('01-initial')
   // Move cursor to confirm sources view is alive.
   await input('down')
-  const s1 = await waitForState(m => m.includes('sources cursor='), { label: 'sources after down' })
+  const s1 = await waitForState(m => m.includes('sources cursor=1/'), { label: 'sources after down' })
   check('sources view responds to swipe', s1.message.includes('cursor=1/'), s1.message)
   await screenshot('02-sources-cursor-1')
 
@@ -127,7 +129,7 @@ async function main() {
   check('articles view enters loading state', true, articlesLoading.message)
   // Now wait for the loaded state (cursor=0/N where N>0).
   const articlesReady = await waitForState(
-    m => m.match(/articles cursor=0\/(\d+)/) !== null && !m.includes(':loading') && !m.includes(':error'),
+    m => m.match(/articles cursor=0\/([1-9]\d*)/) !== null && !m.includes(':loading') && !m.includes(':error'),
     { label: 'articles loaded', timeoutMs: 20_000 },
   )
   const m = articlesReady.message.match(/cursor=0\/(\d+)/)
