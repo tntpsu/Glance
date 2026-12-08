@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:icon": "node scripts/build-hub-icon.mjs assets/hub-icon.txt assets/hub-icon.png",
     "preview": "vite preview",
     "qr": "evenhub qr",
     "lint:app-json": "node scripts/lint-app-json.mjs",

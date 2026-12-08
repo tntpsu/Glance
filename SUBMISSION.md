@@ -13,9 +13,9 @@ Everything you need to copy-paste into the Even Hub developer portal at `https:/
 
 ## Long description
 
-Paste this verbatim if the portal has a single-paragraph description field:
+Use this in the portal's description field:
 
-> Glance turns your Even G2 glasses into a hands-free reader. Open it from the launcher, pick a saved website, and scroll through its current articles right there in your line of sight. Tap a headline to read the body — paginated to ~400 characters per page, swipe to flip. No phone needed once you're configured. Built-in sources include Hacker News, CNN, ESPN, BBC News, and Yahoo News, plus a "Saved articles" inbox for any URL you paste in from another app. Articles cache for 30 days so re-reading costs nothing.
+> Read articles on your Even G2 glasses. Pick a saved website, swipe through headlines, and tap to read. Add sites or save individual links from the phone settings. Recently opened articles are cached on your phone for offline re-reading. Includes Hacker News, ESPN, BBC News, and other built-in sources. Some sites restrict automated reading; Glance will tell you when it can't extract an article.
 
 If the portal has a multi-paragraph description, use this expanded version:
 
@@ -39,8 +39,8 @@ All under `assets/` in the repo root. Copy the PNGs to wherever the Hub portal a
 
 | Asset | Path | Use for |
 |---|---|---|
-| App icon | `assets/icon.png` (1024×1024 PNG) | Hub catalog tile + launcher icon |
-| Icon source | `assets/icon.svg` (vector master) | Re-render at other sizes if needed |
+| Hub icon | `assets/hub-icon.png` (24×24 PNG) | Even Hub CLI or catalog asset |
+| Icon sources | `assets/hub-icon.txt`, `assets/icon.svg` | Hub pixel grid and larger artwork |
 | Sources screenshot | `assets/screenshots/01-sources.png` | "Pick a saved site" — first impression |
 | Articles screenshot | `assets/screenshots/02-articles.png` | "Browse current articles" — second view |
 | Reader screenshot | `assets/screenshots/03-reader.png` | "Read the body, paginated" — third view |
