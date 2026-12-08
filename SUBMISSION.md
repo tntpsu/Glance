@@ -1,4 +1,4 @@
-# Hub Submission Packet — Glance v0.3.0
+# Hub Submission Packet — Glance v0.6.1
 
 Everything you need to copy-paste into the Even Hub developer portal at `https://hub.evenrealities.com/application` when submitting Glance for the first time. Update this file each time you submit a meaningful new version.
 
@@ -8,14 +8,14 @@ Everything you need to copy-paste into the Even Hub developer portal at `https:/
 
 - **Name**: Glance *(matches `app.json` `name` field, must be ≤ 20 chars)*
 - **Package ID**: `com.philtullai.glance`
-- **Version**: 0.3.0 *(use the value in `app.json`; update before each submission)*
-- **Tagline**: **Read the web. No phone.**
+- **Version**: 0.6.1
+- **Tagline**: **Read saved articles on your glasses**
 
 ## Long description
 
-Paste this verbatim if the portal has a single-paragraph description field:
+Use this in the portal's description field:
 
-> Glance turns your Even G2 glasses into a hands-free reader. Open it from the launcher, pick a saved website, and scroll through its current articles right there in your line of sight. Tap a headline to read the body — paginated to ~400 characters per page, swipe to flip. No phone needed once you're configured. Built-in sources include Hacker News, CNN, ESPN, BBC News, and Yahoo News, plus a "Saved articles" inbox for any URL you paste in from another app. Articles cache for 30 days so re-reading costs nothing.
+> Read articles on your Even G2 glasses. Pick a saved website, swipe through headlines, and tap to read. Add sites or save individual links from the phone settings. Recently opened articles are cached on your phone for offline re-reading. Includes Hacker News, ESPN, BBC News, and other built-in sources. Some sites restrict automated reading; Glance will tell you when it can't extract an article.
 
 If the portal has a multi-paragraph description, use this expanded version:
 
@@ -29,9 +29,9 @@ If the portal has a multi-paragraph description, use this expanded version:
 >
 > **What it can't do:** sites with paywalls (we show the teaser plus a "open in browser" hint), sites that block the underlying extraction service (a clear error message points you to a different source), and authenticated sites like NYT-with-account or paid forums. Roadmap items.
 
-## What's new in v0.3.0
+## What's new in v0.6.1
 
-> Cursor-scroll list navigation — swipe to highlight, tap to open. State migration for v0.1.0 / v0.2.0 installs that didn't have the Inbox or ESPN adapter. Friendly error messages when the extraction service rate-limits.
+> The optional reader Worker is allowlisted in the package. If unavailable, Worker sources show a setup hint; public sources retain their usual fallback.
 
 ## Visual assets
 
@@ -39,8 +39,8 @@ All under `assets/` in the repo root. Copy the PNGs to wherever the Hub portal a
 
 | Asset | Path | Use for |
 |---|---|---|
-| App icon | `assets/icon.png` (1024×1024 PNG) | Hub catalog tile + launcher icon |
-| Icon source | `assets/icon.svg` (vector master) | Re-render at other sizes if needed |
+| Hub icon | `assets/hub-icon.png` (24×24 PNG) | Even Hub CLI or catalog asset |
+| Icon sources | `assets/hub-icon.txt`, `assets/icon.svg` | Hub pixel grid and larger artwork |
 | Sources screenshot | `assets/screenshots/01-sources.png` | "Pick a saved site" — first impression |
 | Articles screenshot | `assets/screenshots/02-articles.png` | "Browse current articles" — second view |
 | Reader screenshot | `assets/screenshots/03-reader.png` | "Read the body, paginated" — third view |
@@ -54,8 +54,8 @@ If the Hub portal asks for **3 screenshots**, use 01, 02, 03 in that order — t
 The Hub portal categorization isn't documented in the CLI, so I don't know the exact taxonomy — fill in based on what the form offers. Best guesses:
 
 - **Category**: News & Reading, or Productivity, or Reference
-- **Keywords**: reader, articles, RSS, news, hands-free, blog, longform, reading, Hacker News, content
-- **Language**: English (the only language Glance ships in for v0.3.0)
+- **Keywords**: reader, articles, news, read later, longform
+- **Language**: English
 
 ## Privacy / data handling notes
 
@@ -65,7 +65,7 @@ If the portal requires a privacy disclosure, this is honest:
 >
 > **What persists locally:** your saved sources, your inbox of saved article URLs, and a 30-day cache of recently-read article bodies. All stored in the Even Hub companion app's local storage on your phone — never uploaded.
 >
-> **Permissions:** outbound network access only, scoped via `app.json` whitelist to `r.jina.ai` and `site.api.espn.com`. No microphone, location, camera, or photo access.
+> **Optional reader:** only when configured, article URLs and the reader bearer token are sent over HTTPS to the allowlisted Worker. Glance does not send that token to Jina or ESPN. Public sources configured to try the reader first can fall back to Jina, which receives the article URL but not the token. No microphone, location, camera, or photo access.
 
 ## Test credentials / demo notes
 
@@ -88,5 +88,5 @@ Before clicking submit:
 - [ ] Type-check passes (`npx tsc --noEmit`)
 - [ ] Tagline + description copy-paste-ready
 - [ ] Icon and 3+ screenshots ready in `assets/`
-- [ ] Whitelist in `app.json` covers every host the app actually fetches (currently: `r.jina.ai`, `site.api.espn.com`)
+- [ ] On G2, verify public reading, reader success, and the error message with a rejected token or unreachable reader.
 - [ ] No secrets in any committed file

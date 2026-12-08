@@ -7,7 +7,21 @@
 // returning `{ ok, title, body }` or `{ ok: false, error }`. See
 // worker-template/index.ts for the full spec.
 
+import manifest from '../app.json'
+
 const FETCH_TIMEOUT_MS = 15_000
+const readerOrigins = manifest.permissions.find(p => p.name === 'network')?.whitelist ?? []
+export const READER_UNREACHABLE = 'Reader unavailable. Check Worker setup in Glance settings.'
+
+export function isAllowedReader(raw: string): boolean {
+  try {
+    const url = new URL(raw)
+    return url.protocol === 'https:' && url.href === url.origin + '/' &&
+      readerOrigins.includes(url.origin) && url.hostname !== 'r.jina.ai' && url.hostname !== 'site.api.espn.com'
+  } catch {
+    return false
+  }
+}
 
 export interface WorkerFetchResult {
   ok: boolean
@@ -25,7 +39,8 @@ export async function fetchViaWorker(
   bearerToken: string,
   articleUrl: string,
 ): Promise<WorkerFetchResult> {
-  const base = workerUrl.replace(/\/$/, '')
+  if (!isAllowedReader(workerUrl)) return { ok: false, error: READER_UNREACHABLE, workerStatus: -1 }
+  const base = new URL(workerUrl).origin
   const target = `${base}/reader?url=${encodeURIComponent(articleUrl)}`
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS)
@@ -36,6 +51,7 @@ export async function fetchViaWorker(
         Accept: 'application/json',
       },
       signal: ctrl.signal,
+      redirect: 'error',
     })
     if (!resp.ok) {
       let msg = `HTTP ${resp.status}`
@@ -50,10 +66,10 @@ export async function fetchViaWorker(
       return { ok: false, error: json.error || 'no body', workerStatus: resp.status }
     }
     return { ok: true, title: json.title, body: json.body, workerStatus: resp.status }
-  } catch (err) {
+  } catch {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : String(err),
+      error: READER_UNREACHABLE,
       workerStatus: -1,
     }
   } finally {

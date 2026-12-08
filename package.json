@@ -1,11 +1,12 @@
 {
   "name": "glance",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.6.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:icon": "node scripts/build-hub-icon.mjs assets/hub-icon.txt assets/hub-icon.png",
     "preview": "vite preview",
     "qr": "evenhub qr",
     "lint:app-json": "node scripts/lint-app-json.mjs",
@@ -18,7 +19,7 @@
     "test:backends": "node scripts/test-backends.mjs"
   },
   "devDependencies": {
-    "@evenrealities/evenhub-cli": "^0.2.0",
+    "@evenrealities/evenhub-cli": "0.3.1",
     "@evenrealities/evenhub-simulator": "^0.9.5",
     "jsdom": "^29.1.0",
     "typescript": "^5.9.3",

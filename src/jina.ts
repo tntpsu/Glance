@@ -130,6 +130,13 @@ export function classifyBody(markdown: string): BodyClassification {
 }
 
 export async function fetchViaJina(url: string): Promise<JinaResult> {
+  if (import.meta.env.DEV && import.meta.env.MODE === 'simulator-test') {
+    const home = new URL(url).pathname === '/'
+    const markdown = home
+      ? `[A fixture headline, first article](${new URL('/item?id=101', url)})\n[A fixture headline, second article](${new URL('/item?id=102', url)})`
+      : Array.from({ length: 16 }, (_, i) => `Paragraph ${i + 1}. This offline article lets the simulator exercise real pagination and navigation without sending requests to a reader service.`).join('\n\n')
+    return { title: 'Glance offline fixture', sourceUrl: url, markdown }
+  }
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
   const target = JINA_BASE + url

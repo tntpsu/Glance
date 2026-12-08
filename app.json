@@ -2,17 +2,18 @@
   "package_id": "com.philtullai.glance",
   "edition": "202601",
   "name": "Glance",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "min_app_version": "2.2.10",
   "min_sdk_version": "0.0.16",
   "entrypoint": "index.html",
   "permissions": [
     {
       "name": "network",
-      "desc": "Fetches article content via the public r.jina.ai service (CORS-open URL-to-markdown for any web page) so saved sources can render their homepages and article bodies on the glasses.",
+      "desc": "Fetches articles through r.jina.ai or the optional reader Worker, and sports headlines through ESPN.",
       "whitelist": [
         "https://r.jina.ai",
-        "https://site.api.espn.com"
+        "https://site.api.espn.com",
+        "https://glance-reader.tullaipsu.workers.dev"
       ]
     }
   ],

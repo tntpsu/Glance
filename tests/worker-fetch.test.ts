@@ -20,7 +20,7 @@ describe('fetchViaWorker', () => {
     ))
     globalThis.fetch = fetchSpy as unknown as typeof fetch
     const result = await fetchViaWorker(
-      'https://glance-reader.example.workers.dev',
+      'https://glance-reader.tullaipsu.workers.dev',
       'secret-token',
       'https://news.example.com/article?id=42&utm=foo',
     )
@@ -32,7 +32,7 @@ describe('fetchViaWorker', () => {
     expect(fetchSpy).toHaveBeenCalledOnce()
     const [url, init] = fetchSpy.mock.calls[0]!
     expect(url).toBe(
-      'https://glance-reader.example.workers.dev/reader?url=https%3A%2F%2Fnews.example.com%2Farticle%3Fid%3D42%26utm%3Dfoo',
+      'https://glance-reader.tullaipsu.workers.dev/reader?url=https%3A%2F%2Fnews.example.com%2Farticle%3Fid%3D42%26utm%3Dfoo',
     )
     expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer secret-token')
   })
@@ -43,8 +43,8 @@ describe('fetchViaWorker', () => {
       { status: 200 },
     ))
     globalThis.fetch = fetchSpy as unknown as typeof fetch
-    await fetchViaWorker('https://w.example.com/', 'tok', 'https://a.com')
-    expect(fetchSpy.mock.calls[0]![0]).toBe('https://w.example.com/reader?url=https%3A%2F%2Fa.com')
+    await fetchViaWorker('https://glance-reader.tullaipsu.workers.dev/', 'tok', 'https://a.com')
+    expect(fetchSpy.mock.calls[0]![0]).toBe('https://glance-reader.tullaipsu.workers.dev/reader?url=https%3A%2F%2Fa.com')
   })
 
   it('returns error result on HTTP 401', async () => {
@@ -52,7 +52,7 @@ describe('fetchViaWorker', () => {
       JSON.stringify({ error: 'unauthorized' }),
       { status: 401, headers: { 'Content-Type': 'application/json' } },
     )) as unknown as typeof fetch
-    const r = await fetchViaWorker('https://w.example.com', 'wrong', 'https://a.com')
+    const r = await fetchViaWorker('https://glance-reader.tullaipsu.workers.dev', 'wrong', 'https://a.com')
     expect(r.ok).toBe(false)
     if (!r.ok) {
       expect(r.error).toBe('unauthorized')
@@ -65,7 +65,7 @@ describe('fetchViaWorker', () => {
       JSON.stringify({ ok: false, error: 'extraction failed' }),
       { status: 200 },
     )) as unknown as typeof fetch
-    const r = await fetchViaWorker('https://w.example.com', 'tok', 'https://a.com')
+    const r = await fetchViaWorker('https://glance-reader.tullaipsu.workers.dev', 'tok', 'https://a.com')
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.error).toBe('extraction failed')
   })
@@ -74,11 +74,11 @@ describe('fetchViaWorker', () => {
     globalThis.fetch = vi.fn(async () => {
       throw new TypeError('Failed to fetch')
     }) as unknown as typeof fetch
-    const r = await fetchViaWorker('https://w.example.com', 'tok', 'https://a.com')
+    const r = await fetchViaWorker('https://glance-reader.tullaipsu.workers.dev', 'tok', 'https://a.com')
     expect(r.ok).toBe(false)
     if (!r.ok) {
       expect(r.workerStatus).toBe(-1)
-      expect(r.error).toMatch(/Failed to fetch/)
+      expect(r.error).toMatch(/Reader unavailable/)
     }
   })
 
@@ -87,7 +87,7 @@ describe('fetchViaWorker', () => {
       JSON.stringify({ ok: true, title: 'x' }),
       { status: 200 },
     )) as unknown as typeof fetch
-    const r = await fetchViaWorker('https://w.example.com', 'tok', 'https://a.com')
+    const r = await fetchViaWorker('https://glance-reader.tullaipsu.workers.dev', 'tok', 'https://a.com')
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.error).toBe('no body')
   })

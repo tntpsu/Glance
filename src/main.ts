@@ -37,6 +37,7 @@ import {
   type ScrollMode,
 } from './storage'
 import type { Article, ReaderState, Source } from './types'
+import { isAllowedReader } from './worker-fetch'
 
 // --- module-level state ---
 
@@ -426,6 +427,11 @@ workerForm.addEventListener('submit', async e => {
     workerStatus.textContent = 'Site URL and Worker URL must both be valid http(s) URLs.'
     return
   }
+  if (!isAllowedReader(workerUrl)) {
+    workerStatus.style.color = '#c00'
+    workerStatus.textContent = 'This Worker origin is not in the app package whitelist.'
+    return
+  }
   if (!token) {
     workerStatus.style.color = '#c00'
     workerStatus.textContent = 'Bearer token required.'
@@ -525,6 +531,11 @@ defaultWorkerForm.addEventListener('submit', async e => {
   if (!url || !token) {
     defaultWorkerStatus.style.color = '#c00'
     defaultWorkerStatus.textContent = 'Both URL and bearer token are required.'
+    return
+  }
+  if (!isAllowedReader(url)) {
+    defaultWorkerStatus.style.color = '#c00'
+    defaultWorkerStatus.textContent = 'This Worker origin is not in the app package whitelist.'
     return
   }
   await setDefaultWorker(url, token)
